@@ -1,0 +1,33 @@
+{
+  "all_external": {
+    "patients": 137,
+    "accuracy": 0.7007299270072993,
+    "binary_accuracy": 0.9343065693430657
+  },
+  "without_near_patients": {
+    "7": {
+      "removed": 7,
+      "patients": 130,
+      "accuracy": 0.7076923076923077,
+      "binary_accuracy": 0.9384615384615385
+    },
+    "8": {
+      "removed": 24,
+      "patients": 113,
+      "accuracy": 0.6902654867256637,
+      "binary_accuracy": 0.9557522123893806
+    },
+    "10": {
+      "removed": 66,
+      "patients": 71,
+      "accuracy": 0.6901408450704225,
+      "binary_accuracy": 0.971830985915493
+    },
+    "12": {
+      "removed": 105,
+      "patients": 32,
+      "accuracy": 0.65625,
+      "binary_accuracy": 0.96875
+    }
+  }
+}

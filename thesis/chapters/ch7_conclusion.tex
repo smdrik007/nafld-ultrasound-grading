@@ -1,13 +1,15 @@
 \chapter{Conclusion and Future Work}\label{ch:conclusion}
 
 \section{Conclusion}
-\TBD{Restate the problem, what was built (dataset, pipeline, explanations), and the headline numbers; one paragraph.}
+Ultrasound is the first test for fatty liver disease in Bangladesh, but the steatosis grade a radiologist gives is subjective, and published AI systems mostly answer only whether the liver is fatty. This thesis built an open pipeline that grades B-mode liver ultrasound images into Normal, Mild, Moderate and Severe. It combines 684 graded patients from three sources, removes patient information and measurement marks from scanner screenshots, fine-tunes an ImageNet-pretrained ResNet-50, averages predictions per patient and explains each prediction with Grad-CAM. All splits were made by patient, and the external test cohort was used once. On 137 unseen patients the model reached 70.1\% four-class accuracy (quadratic $\kappa$ 0.71) and 93.4\% accuracy for Normal versus steatosis (AUC 0.976), above the 83.4\% of the AutoML baseline. Mild steatosis remains the hardest grade, as it is for radiologists. A raw image can be graded end to end with no manual step, and the tool returns a grade, a continuous steatosis score and a heatmap.
 
 \section{Future Work}
 \begin{itemize}
-  \item Validate against a quantitative reference (MRI-PDFF, controlled attenuation parameter or biopsy) instead of the visual grade.
-  \item Collect data from more hospitals and scanners in Bangladesh to test generalisation.
-  \item Grade with several radiologists and train on their consensus, to reduce label noise.
-  \item Add a liver/kidney region detector so that the hepatorenal contrast can be used explicitly, as in \cite{rhyou2021}.
+  \item Have a radiologist grade the 122 local Gazi patients and use them as a truly external test set from a different hospital and scanner.
+  \item Validate against a quantitative reference (MRI-PDFF, controlled attenuation parameter or biopsy) instead of a visual grade.
+  \item Collect more Severe cases, so that this grade no longer comes from a single source.
+  \item Grade with several radiologists and train on their consensus, to reduce label noise and measure the agreement the model should be held to.
+  \item Repeat training with several seeds and report the spread.
+  \item Add a liver and kidney region detector so that the hepatorenal contrast can be used explicitly, as in \cite{rhyou2021}.
   \item Package the model as a decision-support tool for sonographers and evaluate it prospectively.
 \end{itemize}

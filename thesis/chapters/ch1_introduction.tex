@@ -13,11 +13,11 @@ Deep learning offers a way to make this judgment more consistent. Convolutional 
 Existing ultrasound-based AI systems for fatty liver, including the AutoML baseline \cite{tahmasebi2023}, mostly give a binary answer (fatty or not fatty). A binary label does not tell a clinician how severe the steatosis is, which is what drives follow-up decisions. The AutoML model is also proprietary: its architecture and training cannot be inspected, it gives no explanation for its predictions, and it cannot easily be retrained for a different scanner or population. Finally, most published models were developed on data from Western or East Asian centres, and none, to our knowledge, on patients scanned in Bangladesh.
 
 \section{Motivation}
-A severity grade (Normal, Mild, Moderate, Severe) maps directly onto existing clinical pathways, whereas a binary label leaves the most important question open. A grading model that reproduces an experienced radiologist's assessment could support less experienced sonographers, reduce variation between readers and act as a second opinion in busy outpatient clinics. An open, code-based pipeline can be inspected, retrained on new data and extended, and explanation methods such as gradient-weighted class activation mapping (Grad-CAM) \cite{selvaraju2017} let clinicians check whether the model looks at the liver parenchyma or at irrelevant parts of the image, which is essential for trust. Building such a model on locally collected images also tests whether the approach transfers to the scanners and patient population of a hospital in Bangladesh.
+A severity grade (Normal, Mild, Moderate, Severe) maps directly onto existing clinical pathways, whereas a binary label leaves the most important question open. A grading model that reproduces an experienced radiologist's assessment could support less experienced sonographers, reduce variation between readers and act as a second opinion in busy outpatient clinics. An open, code-based pipeline can be inspected, retrained on new data and extended, and explanation methods such as gradient-weighted class activation mapping (Grad-CAM) \cite{selvaraju2017} let clinicians check whether the model looks at the liver parenchyma or at irrelevant parts of the image before they rely on it. Building such a model on locally collected images also tests whether the approach transfers to the scanners and patient population of a hospital in Bangladesh.
 
 \section{Objectives}
 \begin{itemize}
-  \item To build a de-identified dataset of B-mode liver ultrasound images from patients in Khulna, Bangladesh, graded by a radiologist into four steatosis classes (Normal, Mild, Moderate, Severe).
+  \item To assemble a de-identified dataset of B-mode liver ultrasound images graded into four steatosis classes (Normal, Mild, Moderate, Severe), combining a biopsy-graded public dataset with visually graded images and locally collected scans from Khulna, Bangladesh.
   \item To develop an open, reproducible transfer-learning CNN pipeline for four-class steatosis grading, with all data splits made at patient level and a held-out external test cohort.
   \item To evaluate the model with accuracy, per-class sensitivity, specificity and F1, and quadratic-weighted Cohen's kappa, and to compare its binary performance (Normal vs.\ any steatosis) with the AutoML baseline \cite{tahmasebi2023}.
   \item To explain the model's predictions with Grad-CAM and check with a radiologist that it attends to the liver parenchyma.
@@ -25,7 +25,7 @@ A severity grade (Normal, Mild, Moderate, Severe) maps directly onto existing cl
 
 \section{Research Questions}
 \begin{enumerate}
-  \item Can a code-based CNN with transfer learning reproduce a radiologist's four-class ultrasound steatosis grade on a held-out cohort of patients?
+  \item Can a code-based CNN with transfer learning reproduce a four-class steatosis grade on a held-out cohort of patients?
   \item When its four-class output is collapsed to Normal vs.\ steatosis, how does the model compare with the binary AutoML baseline?
   \item How well does the model separate each severity grade, in particular Mild from Normal, the distinction radiologists also find hardest?
   \item Which image regions drive the predictions, and do they correspond to liver parenchyma rather than artifacts, annotations or neighbouring organs?
@@ -33,10 +33,10 @@ A severity grade (Normal, Mild, Moderate, Severe) maps directly onto existing cl
 
 \section{Contributions}
 \begin{itemize}
-  \item A de-identified, radiologist-graded liver ultrasound dataset from \TBD{hospital name(s)}, Khulna, together with a semi-automatic pipeline for selecting liver images and removing patient information from scanner screenshots.
+  \item A combined, de-identified liver ultrasound dataset of 684 graded patients from three sources with different reference standards, and a pipeline that selects liver images, removes patient information and measurement marks from scanner screenshots, and crops the scan sector.
   \item An open four-class steatosis grading framework built on ImageNet-pretrained CNNs, with patient-level cross-validation, patient-level aggregation of predictions and an external test cohort used only once.
   \item A direct, binary-collapsed comparison with a published AutoML baseline.
-  \item Grad-CAM explanations for each severity grade, reviewed by a radiologist.
+  \item An end-to-end prediction tool that grades a raw ultrasound image with no manual step and returns a Grad-CAM map with each prediction.
 \end{itemize}
 
 \section{Thesis Organization}

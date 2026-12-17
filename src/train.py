@@ -5,6 +5,7 @@ Fixed epochs, no checkpoint picking on validation data, so CV numbers are not se
 import argparse
 from pathlib import Path
 import numpy as np
+import pandas as pd
 import torch
 import yaml
 from torch import nn
@@ -16,7 +17,8 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 
 def loader(df, cfg, train):
     return DataLoader(D.USDataset(df, cfg["img_root"], train, cfg["size"]), batch_size=cfg["batch_size"],
-                      shuffle=train, drop_last=train and len(df) > cfg["batch_size"])
+                      shuffle=train, drop_last=train and len(df) > cfg["batch_size"],
+                      num_workers=cfg.get("workers", 4), pin_memory=DEV == "cuda")  # image decode + augmentation on CPU would starve the GPU
 
 
 @torch.no_grad()
@@ -42,6 +44,12 @@ def train_one(tr, cfg):
     return model
 
 
+def save_preds(ids, y, probs, d):
+    # per-frame probabilities, so results can be broken down by source afterwards
+    pd.DataFrame(probs, columns=[f"p{k}" for k in range(probs.shape[1])]).assign(patient_id=ids, label=y) \
+        .to_csv(d / "predictions.csv", index=False)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("config")
@@ -58,8 +66,10 @@ def main():
 
     if args.final:
         model = train_one(dev, cfg)
-        res = E.evaluate(ext.label.values, predict(model, ext, cfg), ext.patient_id.values)
+        probs = predict(model, ext, cfg)
+        res = E.evaluate(ext.label.values, probs, ext.patient_id.values)
         E.save(res, out / "final")
+        save_preds(ext.patient_id.values, ext.label.values, probs, out / "final")
         torch.save(model.state_dict(), out / "final" / "model.pt")
     else:
         parts, fold_acc = [], []
@@ -70,6 +80,8 @@ def main():
         res = E.evaluate(*(np.concatenate(z) for z in zip(*parts)))
         res["fold_patient_accuracy"] = {"values": fold_acc, "mean": float(np.mean(fold_acc)), "sd": float(np.std(fold_acc))}
         E.save(res, out / "cv")
+        y, probs, ids = (np.concatenate(z) for z in zip(*parts))
+        save_preds(ids, y, probs, out / "cv")
     print(f"patient-level accuracy: {res['patient_level']['accuracy']:.3f}  "
           f"kappa(qw): {res['patient_level']['kappa_quadratic']:.3f}  -> {out}")
 

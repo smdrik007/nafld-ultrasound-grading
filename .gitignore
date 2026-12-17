@@ -14,3 +14,7 @@ thesis/*.blg
 thesis/bib.out
 thesis/*.synctex.gz
 forms/
+
+# experiment outputs: keep metrics, predictions and splits; images are regenerated
+results/**/*.png
+results/**/*.jpg

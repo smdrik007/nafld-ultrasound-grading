@@ -1,10 +1,6 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-% Write last (~250 words), from final numbers in results/*/metrics.json only.
-% Shape: problem (NAFLD common, ultrasound qualitative, binary AI only) -> what we did
-% (dataset size, 4-class radiologist grades, CNN + transfer learning, patient-level external test, Grad-CAM)
-% -> headline results (4-class accuracy + kappa, binary accuracy vs 83.4% baseline) -> one-line significance.
-\TBD{abstract, after results}
+Nonalcoholic fatty liver disease (NAFLD) affects about a third of adults worldwide and is common in Bangladesh. B-mode ultrasound is the usual first test, but the steatosis grade a radiologist assigns is subjective, and most published AI systems only say whether a liver is fatty or not. This thesis presents an open deep learning framework that grades liver ultrasound images into four classes (Normal, Mild, Moderate, Severe) and explains each prediction. The dataset combines 684 graded patients (1,299 images) from a public biopsy-graded set, a visually graded image database and radiologist-graded scans from a local hospital. Patient information, measurement calipers and screen overlays are removed automatically. An ImageNet-pretrained ResNet-50 is fine-tuned with ultrasound-specific augmentation, predictions are averaged per patient, and Grad-CAM shows which image regions led to each grade. All splits are made by patient, and 137 patients were held out and used once for the final test. ResNet-50 was chosen over DenseNet-121 and EfficientNet-B0/B3 by five-fold cross-validation. On the held-out patients the model reached 70.1\% four-class accuracy with a quadratic-weighted kappa of 0.71. For Normal versus steatosis it reached 93.4\% accuracy, 94.7\% sensitivity, 87.0\% specificity and an AUC of 0.976, compared with 83.4\% accuracy for a published AutoML baseline. Mild steatosis was the hardest grade to separate. The Grad-CAM maps lie on the liver parenchyma, and none fell on screen text or measurement marks. The framework grades a raw image with no manual step and could support sonographers as a second reader.
 
 \vspace{1em}
 \noindent\textbf{Keywords:} nonalcoholic fatty liver disease, steatosis grading, B-mode ultrasound, transfer learning, convolutional neural network, Grad-CAM, explainable AI.

@@ -1,40 +1,67 @@
 \chapter{Dataset}\label{ch:data}
-% Dataset counts here describe the data, not results; recompute them from data/new/metadata.csv
-% after the final sorting and grading, and replace every \TBD.
+% Counts in this chapter come from data/combined/metadata.csv and results/combined_resnet50/splits.csv.
 
-No public liver ultrasound dataset combines four-class severity grades with several views per patient from a South Asian population, so a new dataset was collected for this thesis. This chapter describes where and how the images were obtained, how patient information was removed, how liver images were selected, how they were graded, and how the patients were divided into development and external test cohorts.
+Four sets of liver ultrasound images were used in this work. Three of them carry a steatosis grade and were used to train and test the model; the fourth, a local hospital set, has no grades yet and was used only to build and test the pre-processing pipeline. This chapter describes where each set comes from, how patient information was removed, how liver images were selected, how the grades were obtained and how patients were split into development and external test cohorts.
 
 \section{Data Sources}
-Images were collected retrospectively from routine abdominal ultrasound examinations at \TBD{full hospital name, e.g. Gazi Medical College Hospital}, Khulna, performed between \TBD{first date} and \TBD{last date} 2026 on a Samsung \TBD{scanner model} with a \TBD{convex probe, frequency range}. Images were exported from the scanner as $1280\times960$ screenshots. A second, smaller set of examinations from \TBD{Khulna Medical College Hospital / clinic name} was obtained on \TBD{scanner} \TBD{and used as / pooled with: decide}.
+\paragraph{Byra et al.\ dataset.} Byra et al.\ \cite{byra2018} released B-mode images of 55 severely obese patients (mean age $40.1\pm9.1$ years, mean BMI $45.9\pm5.6$, 20\% male) examined before bariatric surgery. The images were acquired with a GE Vivid E9 system and a 2.5\,MHz sector probe, and each patient contributes ten consecutive frames. The dataset is public under a CC BY 4.0 licence. Every patient had a liver biopsy, and the percentage of hepatocytes containing fat is given for each one.
+
+\paragraph{NFLD\_Dataset\_2.} This set of 735 liver images was shared with the authors as part of a fatty-liver image database \TBD{origin and citation of the database}. The images are sorted into three folders that the team graded by fat content, as described in Section~\ref{sec:grading}. Each image comes with outlines of the liver and the gallbladder. The images carry no patient identifiers. A smaller companion set (NFLD\_Dataset\_1, 87 images with clinical data) turned out to be a subset of it and was not used separately.
+
+\paragraph{Local hospital set (dk mg).} 796 screenshots were exported from a GE Voluson E8 scanner at \TBD{hospital name}. Most are obstetric, pelvic or small-parts examinations; 111 liver panels from 57 patients were kept (Section~\ref{sec:prep}). On four of these examinations the reporting radiologist had typed the steatosis grade on the screen.
+
+\paragraph{Gazi set.} Images were collected retrospectively from routine abdominal ultrasound examinations at \TBD{full hospital name, e.g. Gazi Medical College Hospital}, Khulna, between 17 and 30 September 2026 on a Samsung scanner \TBD{model and probe}. After liver selection and de-identification it contains 341 images from 122 examinations. No grades are available for it yet, so it is not used in the experiments.
 
 \section{Ethical Considerations}
-Permission to use the images was granted by \TBD{authority} of \TBD{hospital} (\TBD{reference number, date}); the permission letter is reproduced in Appendix~\TBD{X}. \TBD{Describe the consent procedure actually used: written informed consent with the questionnaire in forms/, or waiver for retrospective de-identified images.} All images were de-identified before they left the hospital computer, and only de-identified images were used for model development. No image or metadata that could identify a patient is included in this report.
+Permission to use the local images was granted by \TBD{authority} of \TBD{hospital} (\TBD{reference number, date}); the permission letter is reproduced in Appendix~\TBD{X}. \TBD{Describe the consent procedure actually used: written informed consent, or waiver for retrospective de-identified images.} All local images were de-identified before they left the hospital computer, and only de-identified images were used. The two other sources contain no identifying information. No image or metadata that could identify a patient appears in this report.
 
 \section{Image Selection and De-identification}\label{sec:prep}
-An abdominal examination contains views of many organs (kidneys, gallbladder, spleen, pancreas, bladder), so liver images first had to be selected. Of the \TBD{2,465} exported Gazi images, each was scored with BiomedCLIP \cite{zhang2023biomedclip}, a vision-language model pretrained on biomedical image-text pairs, against short text descriptions of each abdominal organ (zero-shot classification). Images with a liver probability of at least 0.8 were accepted as liver (409 images), those at or below 0.2 were rejected (1,463), and the remaining 593 uncertain images were sorted by hand with a small labelling tool. \TBD{final count after the manual pass.} Liver images of poor quality were excluded.
+An abdominal examination shows many organs (kidneys, gallbladder, spleen, pancreas, bladder), so liver images had to be picked out first. Each exported screenshot was scored with BiomedCLIP \cite{zhang2023biomedclip}, a vision-language model pretrained on biomedical image-text pairs, against short text descriptions of each organ (zero-shot classification). Images with a liver probability of at least 0.8 were accepted, those at or below 0.2 were rejected, and the uncertain ones were sorted by hand. For the dk mg set, BiomedCLIP accepted 52 images, rejected 562 and left 182 undecided. Checking by eye recovered 49 liver images among the undecided and 15 among the rejected, and removed two fetal heads that the model had scored as liver. BiomedCLIP was much less reliable on the Voluson screens than on the Samsung ones, so every dk mg panel was finally checked by eye.
 
 Each selected screenshot was then processed automatically (Figure~\ref{fig:prep}):
 \begin{enumerate}
-  \item The scan date and time were read from the header with template matching, then the header and the side text panel, which contain the patient name and ID, were blanked out.
-  \item The image was converted to grey scale, which also removes the scanner's colour map.
-  \item Dual-view screens were split into their two panels, and only panels that BiomedCLIP scored as liver were kept.
-  \item Each panel was cropped to the bounding box of the ultrasound sector, and near-black frames were discarded.
-  \item Images containing coloured measurement calipers or annotations were flagged (\texttt{marks} column) so that their effect could be checked; \TBD{state whether they were kept or excluded}.
+  \item The header and side panels, which hold the patient name, ID and scan settings, were blanked out. On the Samsung screens the scan date and time were first read from the header by template matching.
+  \item Coloured measurement calipers and labels (green on Samsung, yellow on Voluson) were removed by colour and filled in from the surrounding tissue (inpainting), and the image was converted to grey scale.
+  \item Dual-view screens were split into their two panels, and only liver panels were kept.
+  \item White overlays left inside the image, such as caliper crosses, measurement boxes and the occasional printer dialog captured with the screenshot, were detected and inpainted, and the image was cropped to the ultrasound sector.
 \end{enumerate}
+Steps 2 and 4 matter because the network would otherwise be able to learn from measurement marks, which radiologists tend to add on abnormal livers. The same overlay removal and cropping were applied to the Byra and NFLD\_Dataset\_2 images.
 
 \begin{figure}[h]
 \centering
-\fbox{\parbox{0.9\textwidth}{\centering\vspace{2cm}\TBD{figure: raw screenshot (identifiers blurred) $\rightarrow$ de-identified $\rightarrow$ cropped sector}\vspace{2cm}}}
-\caption{Image preparation: de-identification, grey-scale conversion and sector cropping.}\label{fig:prep}
+\includegraphics[width=0.85\textwidth]{figures/prep.png}
+\caption{Image preparation for a local scan: (a) panel after the identifying header and side text were blanked; (b) after removal of calipers and labels and cropping to the scan sector.}\label{fig:prep}
 \end{figure}
 
-The exported files carry no patient identifier after de-identification, so images were grouped into examinations by scan time: consecutive liver images less than 10 minutes apart were assigned to the same examination, and each examination was treated as one patient. \TBD{State how this grouping was checked against the scan register, and whether any patient had more than one examination.}
+\paragraph{Grouping images into patients.} The local exports carry no patient identifier once de-identified, so images were grouped into examinations by scan time: consecutive liver images less than 10 minutes apart were assigned to the same examination, and each examination was treated as one patient. \TBD{State how this grouping was checked against the scan register.} NFLD\_Dataset\_2 has no identifiers either, and one examination often gives several almost identical frames. Frames of the same grade whose $32\times32$ thumbnails differed by less than 7 grey levels on average were merged into one pseudo-patient, which gave 625 groups of 1 to 10 frames. This keeps near-copies of one frame on the same side of every split; Section~\ref{sec:leak} checks whether any slipped through.
 
-\section{Ground-Truth Grading}
-Each examination was graded by \TBD{a radiologist with N years of experience} into one of four classes using the criteria in Table~\ref{tab:usgrade}: Normal (grade 0), Mild (1), Moderate (2) and Severe (3). \TBD{State whether grading came from the original clinical report or from a re-reading of the images for this study, and whether the radiologist was blinded to anything.} All images of an examination inherit its grade. \TBD{If a second radiologist graded a subset: n examinations, inter-observer quadratic-weighted kappa.}
+\section{Ground-Truth Grading}\label{sec:grading}
+The three graded sources use different reference standards, and the grade of an examination is given to all of its images.
+\begin{itemize}
+  \item \textbf{Byra et al.:} the biopsy fat percentage, mapped to grades with the usual histology cut-offs (S0 $<$5\%, S1 5--33\%, S2 34--66\%, S3 $>$66\%).
+  \item \textbf{NFLD\_Dataset\_2:} a visual grade assigned by the team, based mainly on how clearly the gallbladder wall and the intrahepatic vessel walls can be seen and on liver size, in line with the criteria in Table~\ref{tab:usgrade}. The three folders correspond to Normal, Mild and Moderate; the set has no Severe class. \TBD{Who graded these images, their experience, and whether a radiologist checked them.}
+  \item \textbf{Local set:} the grade the reporting radiologist typed on the screen (three Mild, one Moderate). \TBD{Radiologist's name and experience.}
+\end{itemize}
+Liver brightness on its own was not used as the grading rule, because overall image brightness depends heavily on the gain the operator sets. In NFLD\_Dataset\_2 the Normal images are the brightest on average.
 
 \section{Dataset Statistics}
-Table~\ref{tab:datastats} summarises the dataset. \TBD{The current prepared Gazi set has 346 images from 123 examinations, before the manual sorting pass and grading.}
+Table~\ref{tab:sources} lists the patients and images per source and grade, and Table~\ref{tab:datastats} shows how they were split. Severe steatosis is rare: all ten Severe patients come from the Byra dataset.
+
+\begin{table}[h]
+\centering
+\caption{Graded sources used in the experiments: patients (images) per grade.}\label{tab:sources}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Source & Reference standard & Normal & Mild & Moderate & Severe & Total \\
+\midrule
+Byra et al.\ \cite{byra2018} & Liver biopsy & 17 & 20 & 8 & 10 & 55 (550) \\
+NFLD\_Dataset\_2 & Visual grading by the team & 86 & 167 & 372 & 0 & 625 (735) \\
+Local hospital & Radiologist (on-screen grade) & 0 & 3 & 1 & 0 & 4 (14) \\
+\midrule
+Total & & 103 & 190 & 381 & 10 & 684 (1,299) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table}[h]
 \centering
@@ -43,22 +70,22 @@ Table~\ref{tab:datastats} summarises the dataset. \TBD{The current prepared Gazi
 \toprule
 Grade & Development & External test & Total \\
 \midrule
-Normal   & \TBD{} & \TBD{} & \TBD{} \\
-Mild     & \TBD{} & \TBD{} & \TBD{} \\
-Moderate & \TBD{} & \TBD{} & \TBD{} \\
-Severe   & \TBD{} & \TBD{} & \TBD{} \\
+Normal   & 80 (216)   & 23 (54)  & 103 (270) \\
+Mild     & 154 (327)  & 36 (82)  & 190 (409) \\
+Moderate & 305 (416)  & 76 (104) & 381 (520) \\
+Severe   & 8 (80)     & 2 (20)   & 10 (100) \\
 \midrule
-Total    & \TBD{} & \TBD{} & \TBD{} \\
+Total    & 547 (1,039) & 137 (260) & 684 (1,299) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\TBD{Patient characteristics if available: age (mean $\pm$ SD), sex ratio, BMI.}
+Age, sex and BMI are known only for the Byra patients, as given above; the other sources have no patient characteristics.
 
 \begin{figure}[h]
 \centering
-\fbox{\parbox{0.9\textwidth}{\centering\vspace{2cm}\TBD{figure: one example image per grade (Normal, Mild, Moderate, Severe)}\vspace{2cm}}}
-\caption{Example de-identified liver ultrasound images for each steatosis grade.}\label{fig:examples}
+\includegraphics[width=\textwidth]{figures/examples.png}
+\caption{One development image per grade from the Byra dataset, with the biopsy fat percentage.}\label{fig:examples}
 \end{figure}
 
 \section{Data Splits}

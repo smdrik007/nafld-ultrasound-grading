@@ -1,16 +1,26 @@
 \chapter{Discussion and Limitations}\label{ch:discussion}
 
 \section{Answers to the Research Questions}
-\TBD{One paragraph per research question in Section 1.5, citing the numbers from Chapter~\ref{ch:results}.}
+\paragraph{Can a transfer-learning CNN reproduce a four-class steatosis grade?} For most patients. On the 137 external test patients the ResNet-50 model chose the correct grade for 70.1\% of patients (95\% CI 62.8--77.4\%), with a quadratic-weighted $\kappa$ of 0.71. Cross-validation on the development cohort gave 64.4\% and 0.61. The gap between the two lies inside the confidence interval, and the final model was trained on all development patients instead of four fifths of them, so the external figure is not out of line. A $\kappa$ above 0.6 is usually read as substantial agreement, and it is higher than the agreement Strauss et al.\ found between experienced radiologists grading severity \cite{strauss2007}. Almost all errors were between neighbouring grades.
+
+\paragraph{How does the binary result compare with the AutoML baseline?} Collapsed to Normal versus any steatosis, the model reached 93.4\% accuracy, 94.7\% sensitivity, 87.0\% specificity and an AUC of 0.976 on the external cohort, against 83.4\%, 72.2\% and 94.6\% reported by Tahmasebi et al.\ \cite{tahmasebi2023}. The model misses far fewer fatty livers but calls slightly more normal livers fatty. The two studies differ in reference standard, population and cohort size, so this is an indicative comparison, not a head-to-head trial.
+
+\paragraph{How well are the individual grades separated?} Normal was the easiest grade (sensitivity 0.87, F1 0.82) and Moderate the next (0.71, F1 0.78). Mild was the hardest (sensitivity 0.58, F1 0.52): six Mild patients were called Normal and eight Moderate, and 21 Moderate patients were called Mild. This matches the clinical picture, since mild steatosis is also the grade that ultrasound and radiologists most often miss \cite{ferraioli2019}. Severe cannot be judged from two test patients.
+
+\paragraph{Which image regions drive the predictions?} The Grad-CAM maps lie on the liver parenchyma and, in Moderate cases, near the gallbladder, the region the visual grading relied on. They do not fall on the sector border, depth markers or leftover screen text. This suggests the network uses liver texture and brightness rather than scanner artefacts. A radiologist's review of the maps is still pending (Chapter~\ref{ch:results}).
 
 \section{Comparison with Previous Work}
-\TBD{Place the result against Table~\ref{tab:related}; stress that the baseline used MRI-PDFF and a different population.}
+Most earlier work on liver ultrasound (Table~\ref{tab:related}) solves a binary task. Byra et al.\ reported an AUC of 0.977 for steatosis above 5\% on their 55 biopsy-proven patients \cite{byra2018}. Our pipeline reached 0.888 on the same images in cross-validation when trained on all sources, and 0.833 when trained on the Byra images alone. Byra et al.\ trained on 54 patients in each leave-one-patient-out fold, against about 35 here, chose their decision threshold from the ROC curve and solved only the binary task, so part of the gap is methodological. Cao et al.\ graded NAFLD into four classes with a deep learning index and reported an AUC of 0.958 \cite{cao2020}, but they summarised performance with a single AUC and not with four-class accuracy, so the numbers cannot be compared directly.
+
+Adding visually graded images from another source improved the four-class accuracy on the biopsy-graded patients from 0.455 to 0.568 (Table~\ref{tab:byra}), so the extra data helped the model on biopsy-proven cases. Every split in this work is by patient, the external cohort was used once, and the number of training epochs was fixed in advance. Some of the higher accuracies in Table~\ref{tab:related}, such as Hassan et al.'s 10-fold cross-validation \cite{hassan2017}, do not report grouping by patient, and an image-level split lets frames of one patient appear in both training and test data.
 
 \section{Limitations}
 \begin{itemize}
-  \item The reference standard is a single radiologist's visual ultrasound grade, which has only moderate inter-observer agreement \cite{strauss2007}; the model can at best reproduce that reader, including their errors. No biopsy or MRI-PDFF was available.
-  \item Data come from \TBD{one / two} centre(s) and one scanner type, so performance on other scanners is unknown.
-  \item Patients were identified by grouping images by scan time, not by a patient identifier.
-  \item \TBD{The dataset is small, and some grades (likely Severe) have few patients, which widens the confidence intervals.}
-  \item Grad-CAM heatmaps are coarse and show where the model looked, not why.
+  \item The reference standards are mixed: the grade comes from biopsy for 55 patients, from the team's visual grading for 625 and from a radiologist for four. The visual grades of NFLD\_Dataset\_2 make up most of the data and were not checked against biopsy or MRI-PDFF, so the model can at best reproduce that grading, including its errors.
+  \item The external cohort contains unseen patients from the same sources as the development cohort. Performance on a new hospital or scanner has not been measured.
+  \item All ten Severe patients come from the Byra dataset and only two are in the external cohort. The model may partly recognise Severe from the Byra scanner's look rather than from the liver.
+  \item NFLD\_Dataset\_2 has no patient identifiers. Frames were grouped by image similarity, which may leave two frames of one examination in different groups. The check in Section~\ref{sec:leak} found no effect on the external result, but cannot rule it out completely.
+  \item The Normal images of NFLD\_Dataset\_2 are on average brighter than the steatotic ones, the opposite of what fat does, which points to gain settings. A model could learn this shortcut. The improvement on the Byra patients and the Grad-CAM maps argue against it, but a test on a new, independently graded set is needed to be sure.
+  \item Every model was trained once with a fixed seed. Repeating the runs with other seeds would show how much the results vary from run to run.
+  \item Grad-CAM maps are coarse and show where the model looked, not why.
 \end{itemize}

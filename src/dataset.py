@@ -38,9 +38,11 @@ def external_split(df, frac=0.2, seed=0):
 def transforms(train, size):
     norm = T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])  # ImageNet stats (pretrained backbones)
     if train:  # proposal 4.3: flip, small rotation, brightness/contrast, slight zoom
+        # brightness/contrast kept to ±5%: liver echogenicity is what separates the grades;
+        # no vertical flip, depth always runs top to bottom; light blur stands in for focus/gain differences
         return T.Compose([T.Resize((size, size)), T.RandomHorizontalFlip(), T.RandomRotation(10),
-                          T.RandomResizedCrop(size, scale=(0.85, 1.0)), T.ColorJitter(0.2, 0.2),
-                          T.ToTensor(), norm])
+                          T.RandomResizedCrop(size, scale=(0.85, 1.0)), T.ColorJitter(0.05, 0.05),
+                          T.RandomApply([T.GaussianBlur(3)], p=0.2), T.ToTensor(), norm])
     return T.Compose([T.Resize((size, size)), T.ToTensor(), norm])
 
 

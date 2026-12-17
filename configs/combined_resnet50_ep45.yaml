@@ -1,0 +1,18 @@
+# training-length check only (45 vs 25 epochs); the final model uses combined.yaml
+name: combined_resnet50_ep45
+csv: data/combined/metadata.csv   # byra + nfld2 + graded dk mg, src/combine_datasets.py
+img_root: data/combined
+model: resnet50   # also try densenet121, efficientnet_b0, efficientnet_b3
+pretrained: true
+size: 224
+batch_size: 32
+epochs_head: 5
+epochs_ft: 40
+lr_head: 0.001
+lr_ft: 0.0001
+unfreeze_tensors: 40
+drop: 0.3
+folds: 5
+external_frac: 0.2
+seed: 0
+gradcam_n: 3

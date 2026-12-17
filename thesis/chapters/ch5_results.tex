@@ -1,24 +1,152 @@
 \chapter{Experiments and Results}\label{ch:results}
-% Every number in this chapter comes from results/*/metrics.json (never typed by hand).
+% Every number in this chapter comes from results/*/metrics.json or results/*/{cv,final}/predictions.csv (never typed by hand).
 
 \section{Experimental Setup}
-\TBD{hardware (Kaggle/Colab GPU), training time per fold, software versions; final dataset sizes per split.}
+All models were trained on a laptop NVIDIA GeForce RTX 3050 Ti (4\,GB) with PyTorch 2.15 \cite{paszke2019}, torchvision 0.29 and timm 1.0.32 \cite{wightman2019}. Training a ResNet-50 for one cross-validation fold (25 epochs, about 830 training images) took about 1.6 minutes and used 0.5\,GB of GPU memory; the full five-fold cross-validation took about 8 minutes. The development cohort has 547 patients (1,039 images) and the external test cohort 137 patients (260 images) (Table~\ref{tab:datastats}).
 
 \section{Backbone Selection by Cross-Validation}
-\TBD{Table: ResNet-50, DenseNet-121, EfficientNet-B0, EfficientNet-B3 — 5-fold patient-level CV accuracy and quadratic $\kappa$ (mean $\pm$ SD); the chosen backbone and why.}
+Table~\ref{tab:backbones} compares the four backbones on the development cohort only. The four backbones are within one fold standard deviation of each other on accuracy. ResNet-50 was kept: it has the highest quadratic $\kappa$, which weighs how far a wrong grade is from the true one and is the main measure for an ordinal grading task, and the smallest variation between folds. DenseNet-121 is 0.009 higher on accuracy, a difference well inside the fold-to-fold spread.
+
+\begin{table}[h]
+\centering
+\caption{Five-fold patient-level cross-validation on the development cohort (547 patients). Fold accuracy is mean $\pm$ SD over the five folds; $\kappa$ is quadratic-weighted, pooled over folds.}\label{tab:backbones}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Backbone & Accuracy (pooled) & Fold accuracy & $\kappa$ & Normal vs.\ steatosis AUC \\
+\midrule
+ResNet-50 \cite{he2016}        & 0.644 & 0.643 $\pm$ 0.015 & \textbf{0.611} & 0.906 \\
+DenseNet-121 \cite{huang2017}  & \textbf{0.653} & 0.652 $\pm$ 0.043 & 0.590 & \textbf{0.919} \\
+EfficientNet-B0 \cite{tan2019} & 0.629 & 0.629 $\pm$ 0.057 & 0.584 & 0.915 \\
+EfficientNet-B3 \cite{tan2019} & 0.618 & 0.618 $\pm$ 0.049 & 0.552 & 0.902 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Performance on the External Test Cohort}
-\TBD{Table: patient-level accuracy and $\kappa$ with 95\% bootstrap CI; image-level for reference.}
+The ResNet-50 model was retrained on all 547 development patients and evaluated once on the 137 external test patients (Table~\ref{tab:external}, Figure~\ref{fig:cm}). Patient-level predictions average the class probabilities of all images of a patient.
 
-\TBD{Figure: $4\times4$ confusion matrix (patient level).}
+\begin{table}[h]
+\centering
+\caption{Four-class performance on the external test cohort, with 95\% bootstrap confidence intervals at patient level.}\label{tab:external}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Level & Accuracy & Quadratic $\kappa$ \\
+\midrule
+Patient (n = 137) & 0.701 (0.628--0.774) & 0.710 (0.595--0.797) \\
+Image (n = 260)   & 0.604 & 0.594 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\TBD{Table: per-class sensitivity, specificity, precision, F1.}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{figures/confusion_external.png}
+\caption{Patient-level confusion matrix on the external test cohort (137 patients).}\label{fig:cm}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Per-class patient-level performance on the external test cohort.}\label{tab:perclass}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Grade & Patients & Sensitivity & Specificity & Precision & F1 \\
+\midrule
+Normal   & 23 & 0.870 & 0.947 & 0.769 & 0.816 \\
+Mild     & 36 & 0.583 & 0.762 & 0.467 & 0.519 \\
+Moderate & 76 & 0.711 & 0.852 & 0.857 & 0.777 \\
+Severe   & 2  & 0.500 & 0.985 & 0.333 & 0.400 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Because the sources were graded with different reference standards, Table~\ref{tab:bysource} reports the external results per source. No patient of the local radiologist-graded set fell into the external cohort.
+
+\begin{table}[h]
+\centering
+\caption{External test results per source (patient level).}\label{tab:bysource}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Source & Patients & 4-class acc. & Binary acc. & Sensitivity & Specificity & AUC \\
+\midrule
+Byra et al.\ (biopsy)       & 11  & 0.545 & 0.909 & 0.875 & 1.000 & 1.000 \\
+NFLD\_Dataset\_2 (visual)   & 126 & 0.714 & 0.937 & 0.953 & 0.850 & 0.975 \\
+\midrule
+All                         & 137 & 0.701 & 0.934 & 0.947 & 0.870 & 0.976 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Comparison with the AutoML Baseline}
-\TBD{Table: binary (Normal vs.\ steatosis) accuracy, sensitivity, specificity, PPV, NPV, AUC vs.\ Tahmasebi et al.\ (83.4\%, 72.2\%, 94.6\%), with the note that the reference standards differ.}
+For the binary task, a patient is called steatotic when the most probable class is Mild, Moderate or Severe. Table~\ref{tab:automl} compares the result with Tahmasebi et al.\ \cite{tahmasebi2023}. The reference standards differ (MRI-PDFF $>$6.4\% there; biopsy and visual grading here) and so do the cohorts, so the comparison is indicative only.
+
+\begin{table}[h]
+\centering
+\caption{Normal vs.\ steatosis on the external test cohort, compared with the AutoML baseline.}\label{tab:automl}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & Accuracy & Sensitivity & Specificity & PPV & NPV & AUC \\
+\midrule
+Tahmasebi et al.\ \cite{tahmasebi2023} (24 patients) & 0.834 & 0.722 & 0.946 & -- & -- & -- \\
+This work, ResNet-50 (137 patients)                   & 0.934 & 0.947 & 0.870 & 0.973 & 0.769 & 0.976 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Benchmark on the Byra Dataset}
+To check that the added visually graded images do not mislead the model on biopsy-proven cases, the same ResNet-50 pipeline was also trained on the Byra dataset alone. Table~\ref{tab:byra} compares both models on the Byra patients of their development cohorts (out-of-fold predictions; the two sets of 44 patients share 36) with the published result. Byra et al.\ used leave-one-patient-out validation (54 training patients per fold, against 35 here) and chose their threshold from the ROC curve.
+
+\begin{table}[h]
+\centering
+\caption{Results on Byra patients (patient level). The binary task is fat $<$5\% vs.\ $\geq$5\%.}\label{tab:byra}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & Patients & 4-class acc. & $\kappa$ & Binary acc. & Sensitivity & AUC \\
+\midrule
+Byra et al.\ \cite{byra2018} (binary only, LOPO) & 55 & -- & -- & 0.963 & 1.000 & 0.977 \\
+ResNet-50, Byra only (5-fold CV)       & 44 & 0.455 & 0.505 & 0.636 & 0.533 & 0.833 \\
+ResNet-50, all sources (5-fold CV)     & 44 & 0.568 & 0.591 & 0.818 & 0.900 & 0.888 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Training on all sources improves four-class accuracy on the biopsy-graded patients from 0.455 to 0.568 and the binary AUC from 0.833 to 0.888. On its own 11 external patients the Byra-only model reached 0.636 four-class and 0.909 binary accuracy (AUC 0.917); these small cohorts give wide confidence intervals.
 
 \section{Explainability with Grad-CAM}
-\TBD{Figure: Grad-CAM for correctly classified examples of each grade, and for typical errors; radiologist's assessment of whether the highlighted regions are liver parenchyma.}
+Figure~\ref{fig:gradcam} shows Grad-CAM maps for external test images of every grade and source. The highlighted regions lie on liver parenchyma and, for Moderate cases, on the gallbladder region used in visual grading; they do not fall on the sector border, depth markers or leftover screen text. \TBD{radiologist's assessment of whether the highlighted regions are the ones used for grading.}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/gradcam_sheet.jpg}
+\caption{Grad-CAM maps for unseen external test images (Byra, NFLD\_Dataset\_2 and one local scan), with the predicted grade.}\label{fig:gradcam}
+\end{figure}
 
 \section{Error Analysis}
-\TBD{Which grades are confused (expected: Normal/Mild, Moderate/Severe); effect of images with calipers (marks column).}
+Most errors are between neighbouring grades (Figure~\ref{fig:cm}): 21 of 76 Moderate patients were called Mild, and 8 of 36 Mild patients Moderate. Six Mild patients were called Normal, which is the main source of missed steatosis in the binary task. Only one Normal patient was graded Moderate, and no patient was off by more than two grades. Severe has only two external test patients (ten in total, all from the Byra dataset), so its figures are not reliable, and a model could partly identify Severe from the Byra scanner rather than from the liver.
+
+\section{Robustness Checks}\label{sec:leak}
+\paragraph{Near-duplicate frames.} Because NFLD\_Dataset\_2 has no patient identifiers, two frames of one examination could end up in different pseudo-patients and so on both sides of the split. For every external image of this source, the closest development image was found with the same thumbnail distance used for grouping, and the external cohort was scored again without the patients that had a close development neighbour (Table~\ref{tab:leak}). Accuracy stays between 0.69 and 0.71 down to a threshold that removes half the cohort, so near-duplicates do not inflate the external result. At the strictest threshold only 32 patients remain and the estimate becomes noisy.
+
+\begin{table}[h]
+\centering
+\caption{External result after removing patients with a close development image (mean absolute thumbnail difference below the threshold, in grey levels).}\label{tab:leak}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Threshold & Patients removed & Patients left & 4-class acc. & Binary acc. \\
+\midrule
+none & 0   & 137 & 0.701 & 0.934 \\
+7    & 7   & 130 & 0.708 & 0.938 \\
+8    & 24  & 113 & 0.690 & 0.956 \\
+10   & 66  & 71  & 0.690 & 0.972 \\
+12   & 105 & 32  & 0.656 & 0.969 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Training length.} Figure~\ref{fig:curves} shows the training and validation loss on the first cross-validation fold. Validation loss falls with training loss and levels off from about epoch 18; it does not rise again, so the model is not overfitting within the 25-epoch schedule. Training accuracy ends near 0.72, so the network has not memorised the training patients either. To check whether the schedule stopped too early we repeated the full cross-validation with 40 fine-tuning epochs (45 in total). Patient-level accuracy was 0.634 against 0.644, $\kappa_w$ 0.619 against 0.611 and binary AUC 0.928 against 0.906. These differences are well inside the fold-to-fold spread, so longer training does not help and the 25-epoch schedule was kept.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/curves_fold1.png}
+\caption{Training and validation loss and accuracy on cross-validation fold 1 (ResNet-50). The dotted line marks the switch from head training to fine-tuning.}
+\label{fig:curves}
+\end{figure}

@@ -1,6 +1,6 @@
 name: resnet50
-csv: data/new/metadata.csv
-img_root: data/new
+csv: data/new/clean/metadata.csv   # annotations removed by src/clean_images.py
+img_root: data/new/clean
 model: resnet50   # also try densenet121, efficientnet_b0, efficientnet_b3
 pretrained: true
 size: 224

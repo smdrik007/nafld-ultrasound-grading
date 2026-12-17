@@ -19,10 +19,9 @@ import argparse
 import csv
 import shutil
 import sys
-import tkinter as tk
 from pathlib import Path
 
-from PIL import Image, ImageTk
+from PIL import Image
 
 EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
 KEYS = {"l": "liver", "n": "not_liver", "b": "bad"}
@@ -122,6 +121,8 @@ def main():
         return auto(files, a.out)
     logf, writer = open_log(a.out)
 
+    import tkinter as tk  # only the manual pass needs a display; --auto runs headless
+    from PIL import ImageTk
     root = tk.Tk()
     label = tk.Label(root, bg="black")
     label.pack()

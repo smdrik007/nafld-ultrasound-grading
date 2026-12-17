@@ -5,7 +5,8 @@
     .venv/Scripts/python.exe src/prepare_images.py --make-templates # rebuild Gazi digit templates (one-off)
 
 Per picture: read scan date/time from the header, blank the header and side text
-(de-identification), convert to greyscale (drops the scanner's orange colour map),
+(de-identification), inpaint coloured calipers, dotted lines and labels (found by colour,
+before it is lost), convert to greyscale (drops the scanner's orange colour map),
 split two-view screens and keep only panels BiomedCLIP calls liver, crop to the
 scan sector, drop near-black frames, flag measurement marks.
 Patients: Gazi files carry no patient ID, so pictures are grouped into exams by
@@ -22,6 +23,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -33,6 +35,7 @@ DATE_Y, TIME_Y = (5, 35), (36, 66)
 GLYPH = (12, 18)
 EXAM_GAP_MIN = 10  # shortcut: same exam if <10 min since previous liver picture; confirm against the scan register
 HALF_LIVER_MIN = 0.5
+INCLUDE = Path(__file__).parent.parent / "configs" / "include.csv"  # panels checked by eye, kept whatever their score
 DARK_MEAN = 12
 MARK_PX = 30
 # known headers used once to build the digit templates
@@ -124,6 +127,16 @@ def sector(g):
     return g[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
 
 
+def unmark(grey, rgb):
+    """Inpaint the scanner's coloured annotations. Green: Samsung marks (green >= red); yellow: Voluson marks
+    (red ~ green). Orange/sepia colour maps have red clearly above green, so tissue is never caught."""
+    r, g, b = (rgb[..., i].astype(int) for i in range(3))
+    m = ((g >= r) & (g > 100) & (g - b > 60)) | ((np.abs(r - g) < 40) & (np.minimum(r, g) - b > 90) & (g > 140))
+    if not m.any():
+        return grey
+    return cv2.inpaint(grey, cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)) * 255, 5, cv2.INPAINT_TELEA)
+
+
 def has_marks(rgb, body):
     r, g, b = (rgb[body[0]:, :body[1], i].astype(int) for i in range(3))
     return int(((g >= r) & (g > 100) & (g - b > 60)).sum() > MARK_PX)  # green/yellow calipers and labels
@@ -152,6 +165,7 @@ def main():
     stem_key = lambda name: re.sub(r"_\d+$", "", Path(name).stem.removeprefix("mahi_"))
     srcs = sorted(a.src.glob(L["glob"]), key=lambda f: (not re.search(r"_\d+_\d+$", f.stem), f.name))
     seen, alias = {}, {}
+    include = {(r["source"], r["side"]) for r in csv.DictReader(INCLUDE.open())} if INCLUDE.exists() else set()
     for src in srcs:
         digest = hashlib.md5(src.read_bytes()).hexdigest()
         if digest in seen:
@@ -162,12 +176,14 @@ def main():
         seen[digest] = src.name
         rgb = np.asarray(Image.open(src).convert("RGB"))
         t = read_time(rgb.mean(2), tpl) if tpl else None
-        grey = np.asarray(Image.fromarray(L["deid"](rgb)).convert("L"))
+        grey = unmark(np.asarray(Image.fromarray(L["deid"](rgb)).convert("L")), rgb)
         x = L["split"]
-        panels = {"left": grey[:, :x], "right": grey[:, x:]} if L["dual"](grey) else {"full": grey}
+        # a panel checked by eye on one side means the screen is a dual view even if the detector missed it
+        dual = L["dual"](grey) or any((src.name, k) in include for k in ("left", "right"))
+        panels = {"left": grey[:, :x], "right": grey[:, x:]} if dual else {"full": grey}
         # re-score each panel on its own: whole-screen scores can be carried by the other half
         p = dict(zip(panels, probs([Image.fromarray(sector(v)) for v in panels.values()])))
-        keep = {k: v for k, v in panels.items() if p[k] >= HALF_LIVER_MIN}
+        keep = {k: v for k, v in panels.items() if p[k] >= HALF_LIVER_MIN or (src.name, k) in include}
         if not keep:
             dropped["no_liver_panel"] += 1
         panels = keep

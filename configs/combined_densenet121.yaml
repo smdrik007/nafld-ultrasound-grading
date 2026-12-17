@@ -1,0 +1,17 @@
+name: combined_densenet121
+csv: data/combined/metadata.csv   # byra + nfld2 + graded dk mg, src/combine_datasets.py
+img_root: data/combined
+model: densenet121
+pretrained: true
+size: 224
+batch_size: 32
+epochs_head: 5
+epochs_ft: 20
+lr_head: 0.001
+lr_ft: 0.0001
+unfreeze_tensors: 40
+drop: 0.3
+folds: 5
+external_frac: 0.2
+seed: 0
+gradcam_n: 3
