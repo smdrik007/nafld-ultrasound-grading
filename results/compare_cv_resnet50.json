@@ -1,0 +1,142 @@
+{
+ "onesource_resnet50": {
+  "all": {
+   "patients": 313,
+   "accuracy": 0.508,
+   "kappa_quadratic": 0.463,
+   "binary_accuracy": 0.802,
+   "sensitivity": 0.845,
+   "specificity": 0.675,
+   "auc": 0.845
+  },
+  "byra": {
+   "patients": 44,
+   "accuracy": 0.523,
+   "kappa_quadratic": 0.434,
+   "binary_accuracy": 0.795,
+   "sensitivity": 0.9,
+   "specificity": 0.571,
+   "auc": 0.857
+  }
+ },
+ "onesource_robust": {
+  "all": {
+   "patients": 313,
+   "accuracy": 0.479,
+   "kappa_quadratic": 0.414,
+   "binary_accuracy": 0.732,
+   "sensitivity": 0.691,
+   "specificity": 0.85,
+   "auc": 0.839
+  },
+  "byra": {
+   "patients": 44,
+   "accuracy": 0.455,
+   "kappa_quadratic": 0.448,
+   "binary_accuracy": 0.705,
+   "sensitivity": 0.633,
+   "specificity": 0.857,
+   "auc": 0.874
+  }
+ },
+ "onesource_robust_modern": {
+  "all": {
+   "patients": 313,
+   "accuracy": 0.524,
+   "kappa_quadratic": 0.463,
+   "binary_accuracy": 0.789,
+   "sensitivity": 0.79,
+   "specificity": 0.787,
+   "auc": 0.857
+  },
+  "byra": {
+   "patients": 44,
+   "accuracy": 0.477,
+   "kappa_quadratic": 0.488,
+   "binary_accuracy": 0.727,
+   "sensitivity": 0.667,
+   "specificity": 0.857,
+   "auc": 0.895
+  }
+ },
+ "onesource_robust_320": {
+  "all": {
+   "patients": 313,
+   "accuracy": 0.511,
+   "kappa_quadratic": 0.506,
+   "binary_accuracy": 0.78,
+   "sensitivity": 0.777,
+   "specificity": 0.787,
+   "auc": 0.849
+  },
+  "byra": {
+   "patients": 44,
+   "accuracy": 0.5,
+   "kappa_quadratic": 0.609,
+   "binary_accuracy": 0.727,
+   "sensitivity": 0.633,
+   "specificity": 0.929,
+   "auc": 0.874
+  }
+ },
+ "onesource_robust_modern_320": {
+  "all": {
+   "patients": 313,
+   "accuracy": 0.543,
+   "kappa_quadratic": 0.547,
+   "binary_accuracy": 0.812,
+   "sensitivity": 0.867,
+   "specificity": 0.65,
+   "auc": 0.851
+  },
+  "byra": {
+   "patients": 44,
+   "accuracy": 0.477,
+   "kappa_quadratic": 0.684,
+   "binary_accuracy": 0.705,
+   "sensitivity": 0.633,
+   "specificity": 0.857,
+   "auc": 0.857
+  }
+ },
+ "onesource_commonres": {
+  "all": {
+   "patients": 313,
+   "accuracy": 0.521,
+   "kappa_quadratic": 0.491,
+   "binary_accuracy": 0.815,
+   "sensitivity": 0.927,
+   "specificity": 0.487,
+   "auc": 0.859
+  },
+  "byra": {
+   "patients": 44,
+   "accuracy": 0.5,
+   "kappa_quadratic": 0.456,
+   "binary_accuracy": 0.795,
+   "sensitivity": 0.833,
+   "specificity": 0.714,
+   "auc": 0.871
+  }
+ },
+ "ensemble_mean": {
+  "all": {
+   "patients": 313,
+   "accuracy": 0.569,
+   "kappa_quadratic": 0.559,
+   "binary_accuracy": 0.84,
+   "sensitivity": 0.858,
+   "specificity": 0.787,
+   "auc": 0.876
+  },
+  "byra": {
+   "patients": 44,
+   "accuracy": 0.5,
+   "kappa_quadratic": 0.547,
+   "binary_accuracy": 0.75,
+   "sensitivity": 0.733,
+   "specificity": 0.786,
+   "auc": 0.886
+  }
+ }
+}

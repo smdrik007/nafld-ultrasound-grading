@@ -1,0 +1,24 @@
+name: own_v2_maxgrade_binary_pvt_v2_b2
+csv: data/own_v2/metadata.csv   # own Drive folders, recleaned: sector mask, bottom 25% cut, dk mg text removed
+img_root: data/own_v2
+model: pvt_v2_b2
+pretrained: true
+size: 320
+batch_size: 16
+epochs_head: 5
+epochs_ft: 20
+lr_head: 0.001
+lr_ft: 0.0001
+unfreeze_tensors: 40
+drop: 0.3
+folds: 5
+external_frac: 0.2
+seed: 0
+gradcam_n: 3
+gain_norm: true      # remove each machine's overall gain
+scanner_aug: true    # random resample + gamma: speckle grain and gain curve differ between machines
+common_res: 160     # one coarse resolution for every scan before upsizing to 320
+drop_groups: [M001]   # Drive 0 vs radiologist screen 2
+group_max_grade: true   # conflicting livers (G089, G101, G122 in dev) take their highest folder grade
+binary: true
+drop_images: [img/G042/1662_full.png]   # linear-probe scan, not liver

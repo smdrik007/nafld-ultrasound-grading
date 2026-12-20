@@ -1,0 +1,37 @@
+{
+ "backbone": "biomedclip",
+ "config": "configs/commonres_pvt_v2_b2.yaml",
+ "n_patients": 311,
+ "n_fatty": 231,
+ "n_images": 743,
+ "dim": 512,
+ "auc": 0.882,
+ "auc_ci95": [
+  0.842,
+  0.918
+ ],
+ "balanced_acc": 0.784,
+ "per_source": {
+  "byra": {
+   "n": 44,
+   "n_fatty": 30,
+   "auc": 0.595
+  },
+  "nfld2": {
+   "n": 267,
+   "n_fatty": 201,
+   "auc": 0.919
+  }
+ },
+ "auc_fold_seeds": {
+  "values": [
+   0.882,
+   0.872,
+   0.872,
+   0.886,
+   0.881
+  ],
+  "mean": 0.879,
+  "sd": 0.006
+ }
+}

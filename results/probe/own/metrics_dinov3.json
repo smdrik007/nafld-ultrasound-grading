@@ -1,0 +1,37 @@
+{
+ "backbone": "dinov3",
+ "config": "configs/own_v2_probe.yaml",
+ "n_patients": 150,
+ "n_fatty": 75,
+ "n_images": 310,
+ "dim": 1536,
+ "auc": 0.642,
+ "auc_ci95": [
+  0.558,
+  0.73
+ ],
+ "balanced_acc": 0.627,
+ "per_source": {
+  "A": {
+   "n": 45,
+   "n_fatty": 25,
+   "auc": 0.542
+  },
+  "G": {
+   "n": 95,
+   "n_fatty": 40,
+   "auc": 0.605
+  }
+ },
+ "auc_fold_seeds": {
+  "values": [
+   0.642,
+   0.628,
+   0.667,
+   0.662,
+   0.661
+  ],
+  "mean": 0.652,
+  "sd": 0.015
+ }
+}

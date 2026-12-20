@@ -28,11 +28,11 @@ from gradcam import target_layer
 
 def load(cfg):
     model = M.build(cfg["model"], False, len(D.CLASSES), cfg["drop"])
-    model.load_state_dict(torch.load(Path("results") / cfg["name"] / "final" / "model.pt", map_location="cpu"))
+    model.load_state_dict(torch.load(Path("results") / cfg["name"] / "final" / "model.pt", map_location="cpu", weights_only=True))
     return model.eval()
 
 
-def predict(model, cam, path, size):
+def predict(model, cam, path, size, gain_norm=False, common_res=0):
     bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if bgr is None:
         raise ValueError(f"cannot read image: {path}")
@@ -40,7 +40,7 @@ def predict(model, cam, path, size):
     # same order as training data: coloured calipers inpainted on the grey image, then white overlays + crop
     scan, _ = clean(unmark(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), rgb))
     rgb = Image.fromarray(scan).convert("RGB")
-    x = D.transforms(False, size)(rgb)[None]
+    x = D.transforms(False, size, gain_norm, False, common_res)(rgb)[None]
     with torch.no_grad():
         p = torch.softmax(model(x), 1)[0].numpy()
     heat = cam(x, targets=None)[0]
@@ -56,7 +56,7 @@ def main(cfg_path, *images):
     rows = []
     with GradCAM(model=model, target_layers=[target_layer(model)]) as cam:
         for f in map(Path, images):
-            p, vis = predict(model, cam, f, cfg["size"])
+            p, vis = predict(model, cam, f, cfg["size"], cfg.get("gain_norm", False), cfg.get("common_res", 0))
             g = int(p.argmax())
             Image.fromarray(vis).save(out / f"{f.parent.name}_{f.stem}_cam.png")  # folder = patient id, stems repeat
             rows.append({"image": str(f), "grade": g, "class": D.CLASSES[g],

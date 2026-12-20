@@ -1,0 +1,37 @@
+{
+ "backbone": "biomedclip",
+ "config": "configs/own_liver_binary_pvt_v2_b2.yaml",
+ "n_patients": 144,
+ "n_fatty": 71,
+ "n_images": 270,
+ "dim": 512,
+ "auc": 0.565,
+ "auc_ci95": [
+  0.476,
+  0.659
+ ],
+ "balanced_acc": 0.528,
+ "per_source": {
+  "A": {
+   "n": 43,
+   "n_fatty": 25,
+   "auc": 0.431
+  },
+  "G": {
+   "n": 95,
+   "n_fatty": 40,
+   "auc": 0.595
+  }
+ },
+ "auc_fold_seeds": {
+  "values": [
+   0.565,
+   0.492,
+   0.496,
+   0.418,
+   0.536
+  ],
+  "mean": 0.502,
+  "sd": 0.05
+ }
+}

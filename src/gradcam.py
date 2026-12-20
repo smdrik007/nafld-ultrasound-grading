@@ -21,11 +21,11 @@ def main(cfg_path):
     cfg = yaml.safe_load(open(cfg_path))
     out = Path("results") / cfg["name"] / "final"
     model = M.build(cfg["model"], False, len(D.CLASSES), cfg["drop"])
-    model.load_state_dict(torch.load(out / "model.pt", map_location="cpu"))
+    model.load_state_dict(torch.load(out / "model.pt", map_location="cpu", weights_only=True))
     model.eval()
     _, ext = D.external_split(D.load_table(cfg["csv"]), cfg["external_frac"], cfg["seed"])
     sample = ext.groupby("label").head(cfg["gradcam_n"]).reset_index(drop=True)  # a few per class
-    ds = D.USDataset(sample, cfg["img_root"], False, cfg["size"])
+    ds = D.USDataset(sample, cfg["img_root"], False, cfg["size"], cfg.get("gain_norm", False), False, cfg.get("common_res", 0))
     (out / "gradcam").mkdir(exist_ok=True)
     with GradCAM(model=model, target_layers=[target_layer(model)]) as cam:
         for i, r in sample.iterrows():

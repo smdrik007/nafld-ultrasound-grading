@@ -1,0 +1,37 @@
+{
+ "backbone": "dinov3",
+ "config": "configs/own_liver_binary_pvt_v2_b2.yaml",
+ "n_patients": 144,
+ "n_fatty": 71,
+ "n_images": 270,
+ "dim": 1536,
+ "auc": 0.574,
+ "auc_ci95": [
+  0.482,
+  0.668
+ ],
+ "balanced_acc": 0.541,
+ "per_source": {
+  "A": {
+   "n": 43,
+   "n_fatty": 25,
+   "auc": 0.509
+  },
+  "G": {
+   "n": 95,
+   "n_fatty": 40,
+   "auc": 0.571
+  }
+ },
+ "auc_fold_seeds": {
+  "values": [
+   0.574,
+   0.615,
+   0.543,
+   0.496,
+   0.529
+  ],
+  "mean": 0.551,
+  "sd": 0.041
+ }
+}

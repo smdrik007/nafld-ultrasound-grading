@@ -1,0 +1,9 @@
+{
+ "n_images_auc_fatty": 0.423,
+ "mean_images": {
+  "fatty": 1.88,
+  "normal": 2.25
+ },
+ "first_image_only_auc_biomedclip": 0.681,
+ "first_image_only_auc_dinov3": 0.676
+}

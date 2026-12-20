@@ -1,0 +1,21 @@
+name: commonres_convnext_tiny
+csv: data/combined/metadata_onesource.csv   # NFLD2 old-scanner images only + Byra + graded dk mg
+img_root: data/combined
+model: convnext_tiny
+pretrained: true
+size: 320
+batch_size: 16
+epochs_head: 5
+epochs_ft: 20
+lr_head: 0.001
+lr_ft: 0.0001
+unfreeze_tensors: 40
+drop: 0.3
+folds: 5
+external_frac: 0.2
+seed: 0
+gradcam_n: 3
+gain_norm: true      # remove each machine's overall gain
+scanner_aug: true    # random resample + gamma: speckle grain and gain curve differ between machines
+extra_train_csv: data/combined/metadata_modern_balanced.csv   # modern-scanner NFLD2, Mild:Moderate matched to the old scanner, training folds only
+common_res: 160     # one coarse resolution for every scan before upsizing to 320

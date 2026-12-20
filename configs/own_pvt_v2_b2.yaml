@@ -1,0 +1,20 @@
+name: own_pvt_v2_b2
+csv: data/own_drive/metadata.csv   # own labelled Drive folders (204, grades 0-2); group = real patient for splits
+img_root: data/own_drive
+model: pvt_v2_b2
+pretrained: true
+size: 320
+batch_size: 16
+epochs_head: 5
+epochs_ft: 20
+lr_head: 0.001
+lr_ft: 0.0001
+unfreeze_tensors: 40
+drop: 0.3
+folds: 5
+external_frac: 0.2
+seed: 0
+gradcam_n: 3
+gain_norm: true      # remove each machine's overall gain
+scanner_aug: true    # random resample + gamma: speckle grain and gain curve differ between machines
+common_res: 160     # one coarse resolution for every scan before upsizing to 320

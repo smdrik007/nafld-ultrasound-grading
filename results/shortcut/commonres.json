@@ -1,0 +1,25 @@
+{
+ "model": "results/onesource_commonres/fit/model.pt",
+ "n_patients": 233,
+ "grade_counts": {
+  "Normal": 0,
+  "Mild": 78,
+  "Moderate": 155,
+  "Severe": 0
+ },
+ "gain_down": {
+  "mean_abs_score_change": 0.059,
+  "grade_flip_rate": 0.082
+ },
+ "gain_up": {
+  "mean_abs_score_change": 0.058,
+  "grade_flip_rate": 0.086
+ },
+ "half_res": {
+  "mean_abs_score_change": 0.106,
+  "grade_flip_rate": 0.185
+ },
+ "brightness_vs_score_rho_A": -0.192,
+ "brightness_vs_score_rho_G": -0.086,
+ "brightness_vs_score_rho_M": -0.185
+}

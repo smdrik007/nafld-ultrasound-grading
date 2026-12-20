@@ -1,7 +1,7 @@
 \chapter{Dataset}\label{ch:data}
 % Counts in this chapter come from data/combined/metadata.csv and results/combined_resnet50/splits.csv.
 
-Four sets of liver ultrasound images were used in this work. Three of them carry a steatosis grade and were used to train and test the model; the fourth, a local hospital set, has no grades yet and was used only to build and test the pre-processing pipeline. This chapter describes where each set comes from, how patient information was removed, how liver images were selected, how the grades were obtained and how patients were split into development and external test cohorts.
+Several sets of liver ultrasound images were used in this work. Three graded sources (two online sets and four radiologist-graded local scans) were used to build and test the main model. Local scans from Gazi, dk mg and an A-series were first used ungraded to build the pre-processing pipeline and to test robustness; a graded version of them, the labelled local set, arrived later and was used for the experiments in Section~\ref{sec:local}. This chapter describes where each set comes from, how patient information was removed, how liver images were selected, how the grades were obtained and how patients were split into development and external test cohorts.
 
 \section{Data Sources}
 \paragraph{Byra et al.\ dataset.} Byra et al.\ \cite{byra2018} released B-mode images of 55 severely obese patients (mean age $40.1\pm9.1$ years, mean BMI $45.9\pm5.6$, 20\% male) examined before bariatric surgery. The images were acquired with a GE Vivid E9 system and a 2.5\,MHz sector probe, and each patient contributes ten consecutive frames. The dataset is public under a CC BY 4.0 licence. Every patient had a liver biopsy, and the percentage of hepatocytes containing fat is given for each one.
@@ -10,7 +10,25 @@ Four sets of liver ultrasound images were used in this work. Three of them carry
 
 \paragraph{Local hospital set (dk mg).} 796 screenshots were exported from a GE Voluson E8 scanner at \TBD{hospital name}. Most are obstetric, pelvic or small-parts examinations; 111 liver panels from 57 patients were kept (Section~\ref{sec:prep}). On four of these examinations the reporting radiologist had typed the steatosis grade on the screen.
 
-\paragraph{Gazi set.} Images were collected retrospectively from routine abdominal ultrasound examinations at \TBD{full hospital name, e.g. Gazi Medical College Hospital}, Khulna, between 17 and 30 September 2026 on a Samsung scanner \TBD{model and probe}. After liver selection and de-identification it contains 341 images from 122 examinations. No grades are available for it yet, so it is not used in the experiments.
+\paragraph{Gazi set.} Images were collected retrospectively from routine abdominal ultrasound examinations at \TBD{full hospital name, e.g. Gazi Medical College Hospital}, Khulna, between 17 and 30 September 2026 on a Samsung scanner \TBD{model and probe}. After liver selection and de-identification it contains 341 images from 122 examinations. These images carry no grade and are not used to train the main model.
+
+\paragraph{Labelled local set.}\label{sec:localdata} Graded folders of local scans were later provided by the team: 204 folders from 186 livers in three sources, A-series (54 folders), Gazi (136) and dk mg (14), with 410 images in all (Table~\ref{tab:localdata}). Each folder was graded Normal, Mild or Moderate by \TBD{who graded the folders and how}, based on gallbladder and vessel-wall visibility; there are no Severe folders. Some livers appear in more than one folder, and for six of them the folders carry different grades. One dk mg folder is graded Normal although the radiologist's on-screen grade is Moderate. The scans were cleaned as in Section~\ref{sec:prep}, with three additions: everything outside the scan sector is set to black, near-white text and caliper marks on the dk mg screens are inpainted, and the bottom quarter of every scan is cut off, because removed measurement boxes left smooth inpainted bands there. Eight images turned out not to show the liver (for example a fetal head); six of them are in the development folders and were removed from the later runs.
+
+\begin{table}[h]
+\centering
+\caption{Labelled local set: folders (images) per source and grade.}\label{tab:localdata}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Source & Normal & Mild & Moderate & Total \\
+\midrule
+A-series & 24 (24) & 24 (26) & 6 (7) & 54 (57) \\
+Gazi & 78 (195) & 53 (130) & 5 (9) & 136 (334) \\
+dk mg & 2 (4) & 12 (15) & 0 (0) & 14 (19) \\
+\midrule
+Total & 104 (223) & 89 (171) & 11 (16) & 204 (410) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Ethical Considerations}
 Permission to use the local images was granted by \TBD{authority} of \TBD{hospital} (\TBD{reference number, date}); the permission letter is reproduced in Appendix~\TBD{X}. \TBD{Describe the consent procedure actually used: written informed consent, or waiver for retrospective de-identified images.} All local images were de-identified before they left the hospital computer, and only de-identified images were used. The two other sources contain no identifying information. No image or metadata that could identify a patient appears in this report.

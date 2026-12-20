@@ -18,3 +18,7 @@ forms/
 # experiment outputs: keep metrics, predictions and splits; images are regenerated
 results/**/*.png
 results/**/*.jpg
+results/**/*.log
+results/**/log.txt
+# cached image embeddings, rebuilt by probe_features.py
+results/**/*.npz

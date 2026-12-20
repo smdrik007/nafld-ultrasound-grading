@@ -2,7 +2,7 @@ torch
 torchvision
 timm
 pytorch-grad-cam
-scikit-learn
+scikit-learn>=1.10  # probe_features.py uses LogisticRegression(alpha=)
 pandas
 numpy
 pillow

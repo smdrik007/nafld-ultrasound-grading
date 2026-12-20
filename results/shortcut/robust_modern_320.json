@@ -1,0 +1,25 @@
+{
+ "model": "results/onesource_robust_modern_320/fit/model.pt",
+ "n_patients": 233,
+ "grade_counts": {
+  "Normal": 1,
+  "Mild": 183,
+  "Moderate": 49,
+  "Severe": 0
+ },
+ "gain_down": {
+  "mean_abs_score_change": 0.04,
+  "grade_flip_rate": 0.09
+ },
+ "gain_up": {
+  "mean_abs_score_change": 0.043,
+  "grade_flip_rate": 0.056
+ },
+ "half_res": {
+  "mean_abs_score_change": 0.134,
+  "grade_flip_rate": 0.258
+ },
+ "brightness_vs_score_rho_A": -0.178,
+ "brightness_vs_score_rho_G": -0.193,
+ "brightness_vs_score_rho_M": -0.345
+}

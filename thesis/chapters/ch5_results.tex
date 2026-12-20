@@ -112,12 +112,12 @@ ResNet-50, all sources (5-fold CV)     & 44 & 0.568 & 0.591 & 0.818 & 0.900 & 0.
 Training on all sources improves four-class accuracy on the biopsy-graded patients from 0.455 to 0.568 and the binary AUC from 0.833 to 0.888. On its own 11 external patients the Byra-only model reached 0.636 four-class and 0.909 binary accuracy (AUC 0.917); these small cohorts give wide confidence intervals.
 
 \section{Explainability with Grad-CAM}
-Figure~\ref{fig:gradcam} shows Grad-CAM maps for external test images of every grade and source. The highlighted regions lie on liver parenchyma and, for Moderate cases, on the gallbladder region used in visual grading; they do not fall on the sector border, depth markers or leftover screen text. \TBD{radiologist's assessment of whether the highlighted regions are the ones used for grading.}
+Figure~\ref{fig:gradcam} shows Grad-CAM maps of the ResNet-50 benchmark model for external test images of every grade and source. Maps for the shortcut-free PVT-v2-b2 model have not been produced yet. The highlighted regions lie on liver parenchyma and, for Moderate cases, on the gallbladder region used in visual grading; they do not fall on the sector border, depth markers or leftover screen text. \TBD{radiologist's assessment of whether the highlighted regions are the ones used for grading.}
 
 \begin{figure}[h]
 \centering
 \includegraphics[width=\textwidth]{figures/gradcam_sheet.jpg}
-\caption{Grad-CAM maps for unseen external test images (Byra, NFLD\_Dataset\_2 and one local scan), with the predicted grade.}\label{fig:gradcam}
+\caption{Grad-CAM maps of the ResNet-50 benchmark model for unseen external test images (Byra, NFLD\_Dataset\_2 and one local scan), with the predicted grade.}\label{fig:gradcam}
 \end{figure}
 
 \section{Error Analysis}
@@ -150,3 +150,161 @@ none & 0   & 137 & 0.701 & 0.934 \\
 \caption{Training and validation loss and accuracy on cross-validation fold 1 (ResNet-50). The dotted line marks the switch from head training to fine-tuning.}
 \label{fig:curves}
 \end{figure}
+
+\section{Scanner Confound and a Shortcut-Free Model}\label{sec:confound}
+\paragraph{The confound.} NFLD\_Dataset\_2 contains images from two ultrasound machines. An older machine produced small images (under 550 pixels high) with coarse speckle; a newer one produced larger images with fine texture. The two machines did not record the same grades (Table~\ref{tab:confound}). The newer machine contributed no Normal image, and 310 of its 358 images are Moderate, so for this source the look of the image alone predicts much of the grade. The benchmark model of the previous sections used this shortcut. On patients from the newer machine it predicted Moderate for 217 of 232 and was right for 84.5\% of them in cross-validation. On patients from the older machine, where all three grades occur and the image has to be read, it reached only 48.7\%. The external cohort shows the same split (86.2\% against 58.8\%). Rescaling all images to one size did not remove the difference: within a single grade, a linear classifier on ImageNet features still told the two machines apart in 82--91\% of cases. The four-class and binary results of Table~\ref{tab:external} are therefore partly a measure of scanner recognition, and should be read as an upper bound.
+
+\begin{table}[h]
+\centering
+\caption{NFLD\_Dataset\_2 images per grade and machine, and benchmark (ResNet-50, all sources) patient-level accuracy on each machine's patients.}\label{tab:confound}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Machine & Normal & Mild & Moderate & CV accuracy (patients) & External accuracy (patients) \\
+\midrule
+Older, small images & 100 & 152 & 125 & 0.487 (267) & 0.588 (68) \\
+Newer, large images & 0   & 48  & 310 & 0.845 (232) & 0.862 (58) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Shortcut-free training.} To measure what the network learns from the liver itself, a second development set was built in which the machine cannot predict the grade: the NFLD\_Dataset\_2 images from the older machine, the Byra images and the four radiologist-graded local patients. Its own 20\% of patients were held out as a separate external cohort, and every variant was compared by five-fold cross-validation on the same 313 development patients (Table~\ref{tab:shortcutfree}). The variants add the steps described in Section~\ref{sec:invariant}: gain normalisation and scanner augmentation (``robust''), images from the newer machine in the training folds only, with Mild and Moderate in the same ratio as on the older machine (``+ newer machine''), a $320\times320$ input, and a common $160\times160$ resolution before enlargement.
+
+\begin{table}[h]
+\centering
+\caption{Shortcut-free models: five-fold cross-validation on the same 313 development patients (patient level). Binary: Normal vs.\ steatosis.}\label{tab:shortcutfree}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & 4-class acc. & $\kappa_w$ & Binary acc. & Sensitivity & Specificity & AUC \\
+\midrule
+ResNet-50, plain                        & 0.508 & 0.463 & 0.802 & 0.845 & 0.675 & 0.845 \\
+ResNet-50, robust                       & 0.479 & 0.414 & 0.732 & 0.691 & 0.850 & 0.839 \\
+ResNet-50, robust + newer machine       & 0.524 & 0.463 & 0.789 & 0.790 & 0.787 & 0.857 \\
+ResNet-50, robust, 320\,px              & 0.511 & 0.506 & 0.780 & 0.777 & 0.787 & 0.849 \\
+ResNet-50, robust + newer machine, 320\,px & 0.543 & 0.547 & 0.812 & 0.867 & 0.650 & 0.851 \\
+ResNet-50, as above + common resolution & 0.521 & 0.491 & 0.815 & 0.927 & 0.487 & 0.859 \\
+ConvNeXt-Tiny, common resolution          & 0.502 & 0.490 & 0.818 & 0.901 & 0.575 & 0.852 \\
+EfficientNet-B3, common resolution        & 0.498 & 0.492 & 0.786 & 0.858 & 0.575 & 0.850 \\
+PVT-v2-b2, common resolution              & 0.546 & 0.560 & 0.831 & 0.884 & 0.675 & 0.904 \\
+Mean of the six ResNet-50 models        & 0.569 & 0.559 & 0.840 & 0.858 & 0.787 & 0.876 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Once the shortcut is gone, every ResNet-50 variant lands between 0.48 and 0.54 four-class accuracy and between 0.84 and 0.86 binary AUC, and the differences between them are inside the fold-to-fold spread (standard deviation 0.03--0.07). ConvNeXt-Tiny and EfficientNet-B3 give the same result as ResNet-50. PVT-v2-b2, a transformer backbone, is the best single model: 0.546 accuracy, $\kappa_w$ 0.560 and AUC 0.904, with a specificity of 0.675 against 0.487 for ResNet-50. Its lead in $\kappa_w$ (+0.07) is about one fold standard deviation, so it is somewhat better rather than clearly better. Taken together, they show what this data supports without the scanner cue: about half the patients are given the right grade, against 25\% by chance, and a steatotic liver is ranked above a normal one in about 85\% of pairs. Averaging the probabilities of the six models raises this to 0.569 accuracy, $\kappa_w$ 0.559 and AUC 0.876, with balanced sensitivity (0.858) and specificity (0.787). The common-resolution ResNet-50 on its own misses half of the Normal livers (specificity 0.487); PVT-v2-b2 misses a third.
+
+\paragraph{Invariance on local scans.} The local Gazi, dk mg and A-series patients (233 patients; their grades were not used here) were used to test whether a model's grade depends on things that do not change the fat. Each patient was graded again after lowering the gain by 40\%, raising it by 40\%, or halving the resolution, and the share of patients whose grade changed was counted (Table~\ref{tab:invariance}). We also computed the Spearman correlation between a patient's steatosis score and the median grey level of their scans. A model that reads gain gives a strong negative correlation, since the darkest NFLD\_Dataset\_2 images are the Moderate ones.
+
+\begin{table}[h]
+\centering
+\caption{Grade changes on 233 local patients when only gain or resolution is changed, and correlation of the steatosis score with image brightness (Gazi patients).}\label{tab:invariance}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Model & Gain $-40\%$ & Gain $+40\%$ & Half resolution & $\rho$ (brightness, score) & Predicted N/Mi/Mo/S \\
+\midrule
+Benchmark (all sources)                 & 29.2\% & 21.9\% & 30.9\% & $-0.45$ & 12/125/96/0 \\
+Shortcut-free, plain                    & 24.9\% & 19.7\% & 19.7\% & $-0.25$ & 42/161/30/0 \\
+Robust + newer machine                  & 11.2\% & 8.2\%  & 24.5\% & $-0.31$ & 21/189/23/0 \\
+Robust + newer machine, 320\,px         & 9.0\%  & 5.6\%  & 25.8\% & $-0.19$ & 1/183/49/0 \\
+As above + common resolution            & 8.2\%  & 8.6\%  & 18.5\% & $-0.09$ & 0/78/155/0 \\
+PVT-v2-b2, common resolution            & 8.6\%  & 2.6\%  & 7.3\%  & $-0.16$ & 7/188/38/0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Gain normalisation cuts the grade changes caused by gain from 22--29\% to 6--11\%, and with the common resolution the grade no longer follows the brightness of the Gazi scans ($\rho=-0.09$). With ResNet-50, halving the resolution still changes the grade of 18.5\% of patients; many local patients lie close to the Mild/Moderate boundary, and the mean change in their steatosis score is only 0.11 of a grade. PVT-v2-b2 is the least affected model: halving the resolution changes 7.3\% of grades (mean score change 0.06), and raising the gain changes 2.6\%. The last column shows the remaining problem: models with almost the same cross-validation result give very different grade distributions on the local scans. Without radiologist grades for these patients, there is no way to tell which distribution is right.
+
+\paragraph{Byra patients.} Table~\ref{tab:byra2} repeats the comparison with Byra et al.\ for the shortcut-free models, using the out-of-fold predictions of the 44 Byra patients in the shortcut-free development set. The shortcut-free ResNet-50 models reach AUC 0.86--0.90 on these biopsy-graded patients, about the same as the benchmark (0.888), so removing the shortcut did not cost anything on the one source with an objective reference standard. PVT-v2-b2, the best model over all 313 patients, is weaker on this subset (AUC 0.771, specificity 0.43). The subset has only 14 Normal patients, so one or two patients move these figures by several points.
+
+\begin{table}[h]
+\centering
+\caption{Shortcut-free models on the Byra patients of their development set (out-of-fold, patient level).}\label{tab:byra2}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & Patients & 4-class acc. & $\kappa_w$ & Binary acc. & Sensitivity & AUC \\
+\midrule
+Byra et al.\ \cite{byra2018} (binary only, LOPO) & 55 & -- & -- & 0.963 & 1.000 & 0.977 \\
+Common resolution (5-fold CV)          & 44 & 0.500 & 0.456 & 0.795 & 0.833 & 0.871 \\
+Mean of six models (5-fold CV)         & 44 & 0.500 & 0.547 & 0.750 & 0.733 & 0.886 \\
+PVT-v2-b2, common resolution (5-fold CV) & 44 & 0.432 & 0.535 & 0.682 & 0.800 & 0.771 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Final test of the shortcut-free model.} PVT-v2-b2 with the common resolution was chosen on cross-validation, retrained on all 313 development patients and tested once on the held-out patients of the shortcut-free dataset. These patients had never been used by any shortcut-free model. Of the 95 patients set aside, 81 have images left after the newer-machine NFLD\_Dataset\_2 images are removed: 68 from NFLD\_Dataset\_2, 11 from Byra and 2 from dk mg. Table~\ref{tab:pvtfinal} gives the result and Figure~\ref{fig:pvtcm} the confusion matrix.
+
+\begin{table}[h]
+\centering
+\caption{Shortcut-free PVT-v2-b2 on its held-out patients (patient level, used once). 95\% confidence intervals from bootstrapping patients.}\label{tab:pvtfinal}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Measure & Value \\
+\midrule
+Patients & 81 \\
+Four-class accuracy & 0.568 (0.457--0.679) \\
+Quadratic-weighted $\kappa$ & 0.426 (0.248--0.582) \\
+Binary accuracy (Normal vs.\ steatosis) & 0.802 \\
+Binary sensitivity / specificity & 0.948 / 0.435 \\
+Binary AUC & 0.819 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/confusion_pvt_final.png}
+\caption{Confusion matrix of the shortcut-free PVT-v2-b2 on its 81 held-out patients.}\label{fig:pvtcm}
+\end{figure}
+
+Four-class accuracy (0.568) matches cross-validation (0.546), but $\kappa_w$ and AUC are lower (0.426 against 0.560, and 0.819 against 0.904). Most errors go to Mild: 17 of the 24 Moderate patients and 12 of the 23 Normal patients were graded Mild, so the model finds only 43\% of the Normal livers. Both Severe patients were graded Mild. On the 11 Byra patients of the test set the binary accuracy was 0.818 (AUC 0.792, 3 Normal patients). These are the figures we report for what the network reads from the liver itself. They are moderate, and the binary result (80.2\%) is close to the 83.4\% of the AutoML baseline \cite{tahmasebi2023} without using any scanner cue.
+
+
+\section{Results on the Labelled Local Data}\label{sec:local}
+% Numbers from results/own_*/{cv,final}/metrics.json, results/probe/*/metrics_*.json, results/probe/own/checks.json, results/own_brightness_baseline/log.txt and results/own_region_features/log.txt.
+The labelled local set (Section~\ref{sec:localdata}) was split by liver into 160 development folders and 44 external folders with the same seed and procedure as before, and the external folders were used once. Every model here is the shortcut-free PVT-v2-b2 setup (gain normalisation, scanner augmentation, common resolution), trained from ImageNet weights unless stated otherwise. Because only 11 folders are Moderate and none Severe, the main task is binary: Normal against steatosis (Mild or Moderate).
+
+\paragraph{Cross-validation.} Table~\ref{tab:localcv} lists the runs. Four-class training reached 51.9\% accuracy, barely above the 50.6\% of always predicting Normal, and found none of the 8 Moderate folders. Starting from the shortcut-free model trained on the online data did not help. Removing the six livers whose folders carry different grades and one folder whose on-screen radiologist grade disagrees with its folder (10 development folders in all), training on the binary task, re-cleaning the images, or giving each liver its highest folder grade all left the binary AUC between 0.59 and 0.64. Training on liver-only crops with stronger texture augmentation gave chance level (AUC 0.51).
+
+\begin{table}[h]
+\centering
+\caption{PVT-v2-b2 on the labelled local data: five-fold cross-validation, patient (folder) level. Binary: Normal vs.\ steatosis.}\label{tab:localcv}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Run & Folders & 4-class acc. & Binary acc. & Binary AUC \\
+\midrule
+Four classes, all labels & 160 & 0.519 & 0.588 & 0.612 \\
+Four classes, started from the online model & 160 & 0.519 & 0.550 & 0.576 \\
+Four classes, conflicting labels removed & 150 & 0.527 & 0.553 & 0.594 \\
+Same, without gain normalisation & 150 & 0.540 & 0.553 & 0.595 \\
+Binary, conflicting labels removed & 150 & -- & 0.593 & 0.613 \\
+Binary, re-cleaned images & 150 & -- & 0.600 & 0.612 \\
+Four classes, highest grade per liver & 159 & 0.528 & 0.579 & 0.642 \\
+Binary, highest grade per liver & 159 & -- & 0.560 & 0.589 \\
+Binary, liver-only crops & 144 & -- & 0.542 & 0.513 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{External test.} The binary model on re-cleaned images was retrained on all development folders and tested once on the 44 external folders. It reached 56.8\% accuracy (always predicting Normal gives 52.3\%), an AUC of 0.580, sensitivity 0.33 and specificity 0.78. With 44 folders the uncertainty is wide, and this result is not distinguishable from chance. Two of the external folders contain one non-liver image each, found after the test; they were left in.
+
+\paragraph{Measurements without learning.} To check whether the grades follow simple image properties, whole-scan and region measurements were compared with the grades on the development folders. On the Gazi scans, fattier folders were darker overall (AUC 0.32 for mean brightness, so 0.68 in the reverse direction), which is the opposite of the brightness rule. On A-series scans brightness was unrelated to the grade. More visible vessels went with fattier grades (AUC 0.60 on A-series, 0.56 on Gazi), again the opposite of the rule, and the rate at which brightness falls with depth did not separate the grades (0.50 and 0.56). Liver, vessel and gallbladder regions were then marked automatically on every scan. Liver brightness after gain removal (AUC 0.51 on A-series, 0.52 on Gazi) and the liver-to-vessel brightness ratio (0.45 and 0.55) did not separate the grades. The liver-to-gallbladder ratio reached 0.73, but only 14 Gazi folders had a detectable gallbladder.
+
+\paragraph{Control with frozen foundation-model features.} To separate a weak model from weak labels, two foundation models that were never trained on these images, DINOv3 ViT-B/16 \cite{simeoni2025} and BiomedCLIP \cite{zhang2023biomedclip}, were used as fixed feature extractors. Each folder is the mean of its image embeddings, and a logistic regression is fitted inside each cross-validation fold, with its regularisation chosen by an inner grouped cross-validation. The same procedure was run on the online development data as a control. Table~\ref{tab:probe} shows the result. With identical features and classifier, the online grades are predicted with AUC 0.88--0.90, and 0.84 within the 44 biopsy-graded Byra patients for DINOv3. The local grades reach about 0.65, and liver-only crops are at chance. The number of images per folder does not reveal the grade (AUC 0.42), and using only the first image of each folder gives 0.68 for both models.
+
+\begin{table}[h]
+\centering
+\caption{Frozen features with a linear classifier, Normal vs.\ steatosis, patient level. AUC on the standard folds with a 95\% bootstrap interval, and mean $\pm$ SD over five different fold splits.}\label{tab:probe}
+\begin{tabular}{@{}llrll@{}}
+\toprule
+Data & Model & Patients & AUC (95\% CI) & Mean $\pm$ SD \\
+\midrule
+Online development data & BiomedCLIP & 311 & 0.882 (0.842--0.918) & 0.879 $\pm$ 0.006 \\
+ & DINOv3 & 311 & 0.902 (0.859--0.938) & 0.903 $\pm$ 0.007 \\
+Local data, whole scans & BiomedCLIP & 150 & 0.711 (0.624--0.785) & 0.665 $\pm$ 0.031 \\
+ & DINOv3 & 150 & 0.642 (0.558--0.730) & 0.652 $\pm$ 0.015 \\
+Local data, liver crops & BiomedCLIP & 144 & 0.565 (0.476--0.659) & 0.502 $\pm$ 0.050 \\
+ & DINOv3 & 144 & 0.574 (0.482--0.668) & 0.551 $\pm$ 0.041 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The frozen features do slightly better on the local data than the fine-tuned network (about 0.65 against 0.61), but both are weak, and the same features work well on the online grades. The local grades therefore carry little of the information these models can read from an image. What signal there is lies outside the plain liver tissue; from these experiments it cannot be told whether it comes from anatomy around the liver or from how the scans were recorded. Since the binary task did not reach a useful level, no four-class model was trained further on the local data.

@@ -1,0 +1,37 @@
+{
+ "images": {
+  "old": {
+   "0": 100,
+   "1": 152,
+   "2": 125
+  },
+  "modern": {
+   "1": 48,
+   "2": 310
+  }
+ },
+ "cv": {
+  "old": {
+   "patients": 267,
+   "accuracy": 0.487,
+   "predicted_moderate": 60
+  },
+  "modern": {
+   "patients": 232,
+   "accuracy": 0.845,
+   "predicted_moderate": 217
+  }
+ },
+ "final": {
+  "old": {
+   "patients": 68,
+   "accuracy": 0.588,
+   "predicted_moderate": 11
+  },
+  "modern": {
+   "patients": 58,
+   "accuracy": 0.862,
+   "predicted_moderate": 52
+  }
+ }
+}

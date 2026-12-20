@@ -16,7 +16,7 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 
 
 def loader(df, cfg, train):
-    return DataLoader(D.USDataset(df, cfg["img_root"], train, cfg["size"]), batch_size=cfg["batch_size"],
+    return DataLoader(D.USDataset(df, cfg["img_root"], train, cfg["size"], cfg.get("gain_norm", False), cfg.get("scanner_aug", False), cfg.get("common_res", 0), cfg.get("robust_aug", False)), batch_size=cfg["batch_size"],
                       shuffle=train, drop_last=train and len(df) > cfg["batch_size"],
                       num_workers=cfg.get("workers", 4), pin_memory=DEV == "cuda")  # image decode + augmentation on CPU would starve the GPU
 
@@ -28,8 +28,12 @@ def predict(model, df, cfg):
 
 
 def train_one(tr, cfg):
+    if cfg.get("extra_train_csv"):  # extra images used for training only, never validated or tested on
+        tr = pd.concat([tr, D.load_table(cfg["extra_train_csv"])], ignore_index=True)
     torch.manual_seed(cfg["seed"])
     model = M.build(cfg["model"], cfg["pretrained"], len(D.CLASSES), cfg["drop"]).to(DEV)
+    if cfg.get("init"):  # start from an earlier run's weights (e.g. the online-trained model) instead of ImageNet
+        model.load_state_dict(torch.load(cfg["init"], map_location=DEV, weights_only=True))
     counts = np.bincount(tr.label, minlength=len(D.CLASSES))
     loss_fn = nn.CrossEntropyLoss(weight=torch.tensor(len(tr) / (len(counts) * np.maximum(counts, 1)), dtype=torch.float32).to(DEV))
     for phase, epochs, lr in [("head", cfg["epochs_head"], cfg["lr_head"]), ("finetune", cfg["epochs_ft"], cfg["lr_ft"])]:
@@ -54,16 +58,34 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("config")
     ap.add_argument("--final", action="store_true")
+    ap.add_argument("--fit", action="store_true", help="train on dev patients and save the model; the external set is not touched")
     args = ap.parse_args()
     cfg = yaml.safe_load(open(args.config))
     out = Path("results") / cfg["name"]
     out.mkdir(parents=True, exist_ok=True)
 
     df = D.load_table(cfg["csv"])
-    dev, ext = D.external_split(df, cfg["external_frac"], cfg["seed"])
+    if cfg.get("split_from"):  # reuse an earlier run's dev/external patients (this table lost images, which would move the split)
+        sp = pd.read_csv(cfg["split_from"])
+        dev, ext = (df[df.patient_id.isin(sp[sp.split == s].patient_id)] for s in ("dev", "external"))
+    else:
+        dev, ext = D.external_split(df, cfg["external_frac"], cfg["seed"])
+    if cfg.get("drop_groups"):  # known-bad labels: dropped from dev only, so the external split stays the same
+        dev = dev[~dev.group.isin(cfg["drop_groups"])]
+    if cfg.get("drop_images"):  # non-liver images; dropped after the split for the same reason
+        dev = dev[~dev.image_file.isin(cfg["drop_images"])]
+    if cfg.get("group_max_grade"):  # one grade per liver: the highest any of its folders got (dev only; the external set is final)
+        dev = dev.assign(label=dev.groupby("group").label.transform("max"))
+    if cfg.get("binary"):  # Normal vs fatty, relabelled after the external split so that split stays the same
+        dev, ext = (d.assign(label=(d.label > 0).astype(int)) for d in (dev, ext))
     (out / "splits.csv").write_text("patient_id,split\n" + "".join(
         f"{p},{s}\n" for s, d in [("dev", dev), ("external", ext)] for p in d.patient_id.unique()))
 
+    if args.fit:
+        (out / "fit").mkdir(exist_ok=True)
+        torch.save(train_one(dev, cfg).state_dict(), out / "fit" / "model.pt")
+        print("saved", out / "fit" / "model.pt")
+        return
     if args.final:
         model = train_one(dev, cfg)
         probs = predict(model, ext, cfg)
